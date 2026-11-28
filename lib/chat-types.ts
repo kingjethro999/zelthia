@@ -30,6 +30,7 @@ export interface AttachmentView {
 export interface MessageMeta {
   steps?: AgentStep[];
   triage?: TriageLevel;
+  searchArea?: string;
   matches?: DirectoryMatch[];
   regulatory?: RegulatoryReport[];
   places?: WebPlace[];
@@ -58,7 +59,7 @@ export type ChatEvent =
   /** `context` is the user turn as the model saw it (with file transcripts), for unsaved chats. */
   | { type: "user-saved"; message: ChatMessageView; context: string }
   | { type: "step"; step: AgentStep }
-  | { type: "delta"; text: string }
+  | { type: "delta"; text: string; replace?: boolean }
   | { type: "done"; message: ChatMessageView }
   | { type: "error"; message: string };
 

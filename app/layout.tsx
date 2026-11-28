@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 };
 
 const description =
-  "Zelthia is a free health and care companion for Nigeria. Ask an AI health chat that knows your allergies, get a doctor's note or prescription explained from a photo, and find which pharmacy, clinic or hospital has your medicine or test.";
+  "Zelthia is a free health and care companion. Ask an AI health chat that knows your allergies, get a doctor's note or prescription explained from a photo, and find which pharmacy, clinic or hospital has your medicine or test.";
 
 const title = "Zelthia: Health Companion & Inventory";
 
@@ -45,15 +45,15 @@ export const metadata: Metadata = {
   category: "health",
   keywords: [
     "Zelthia",
-    "AI health assistant Nigeria",
-    "symptom checker Nigeria",
+    "AI health assistant",
+    "symptom checker",
     "read doctor's handwriting",
     "explain my prescription",
     "find medicine near me",
     "pharmacy near me with stock",
-    "where to do a scan in Nigeria",
+    "where to do a scan near me",
     "drug interaction checker",
-    "pharmacy inventory software Nigeria",
+    "pharmacy inventory software",
     "clinic and hospital inventory management",
     "health products and skin care stock",
   ],
@@ -69,7 +69,6 @@ export const metadata: Metadata = {
   verification: { google: "lPK13chagDv8i5bMS5lDIzUcGerNFMeaPLkS1DXWn7U" },
   openGraph: {
     type: "website",
-    locale: "en_NG",
     url: SITE_URL,
     siteName: "Zelthia",
     title,

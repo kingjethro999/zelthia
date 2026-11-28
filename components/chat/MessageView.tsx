@@ -19,7 +19,7 @@ import type {
   ChatMessageView,
 } from "@/lib/chat-types";
 import type { TriageLevel } from "@/lib/ai/types";
-import { stripTags } from "@/lib/ai/parser";
+import { replyText } from "@/lib/ai/parser";
 import { cn } from "@/lib/utils";
 import { Markdown } from "./Markdown";
 import { StepsPanel } from "./StepsPanel";
@@ -31,7 +31,7 @@ const TRIAGE: Record<
   { label: string; icon: typeof AlertCircle; className: string }
 > = {
   urgent: {
-    label: "Get emergency care now: call 112",
+    label: "Get emergency care now",
     icon: AlertTriangle,
     className: "border-alert/30 bg-alert-soft text-alert",
   },
@@ -179,7 +179,7 @@ export function AssistantMessage({
     : saved.length === 1 && saved[0].label === "Working out what you need"
       ? []
       : saved;
-  const text = live ? stripTags(liveText ?? "") : (message?.content ?? "");
+  const text = live ? (liveText ?? "") : replyText(message?.content ?? "");
   // Only flag answers that need action; "low" on a greeting or simple question is noise.
   const level = !live ? message?.meta?.triage : undefined;
   const triage = level && level !== "low" ? TRIAGE[level] : null;
@@ -234,11 +234,19 @@ export function AssistantMessage({
         ) : null}
         {!live && message && (
           <>
+            {message.meta?.searchArea && (
+              <p className="mt-3 text-sm text-muted">
+                {message.meta.searchArea}
+              </p>
+            )}
             <RegulatoryChecks reports={message.meta?.regulatory ?? []} />
             <DirectoryMatches matches={message.meta?.matches ?? []} />
             <ImageGallery images={message.meta?.images ?? []} />
             <WebSources places={message.meta?.places ?? []} />
             <div className="mt-2 flex items-center gap-1 text-xs text-muted">
+              {message.meta?.model === "zelthia-safety-rules" && (
+                <span>Limited reply · Chat service unavailable</span>
+              )}
               <button
                 type="button"
                 onClick={copy}

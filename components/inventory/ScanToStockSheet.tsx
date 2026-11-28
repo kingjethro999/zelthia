@@ -197,9 +197,10 @@ function ScanToStockInner({
 }: ScanToStockSheetProps) {
   const isVerifyOnly = mode === "verify";
   const userGeo = useUserGeo();
-  const reg = regulatorCopy(
-    isVerifyOnly ? userGeo?.country : (facilityCountry ?? userGeo?.country),
-  );
+  const country =
+    facilityCountry ??
+    (userGeo?.source !== "default" ? userGeo?.country : undefined);
+  const reg = regulatorCopy(country);
 
   const [inputMode, setInputMode] = useState<InputMode>(
     initialCode ? "manual" : "camera",
@@ -327,6 +328,7 @@ function ScanToStockInner({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               ...payload,
+              country,
               city: city ?? undefined,
             }),
           });
@@ -346,6 +348,7 @@ function ScanToStockInner({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               ...payload,
+              country,
               facilityId,
               supplier: supplier.trim() || undefined,
             }),
@@ -373,7 +376,7 @@ function ScanToStockInner({
         scanningLockRef.current = false;
       }
     },
-    [city, facilityId, isVerifyOnly, onVerified, stopCamera, supplier],
+    [city, country, facilityId, isVerifyOnly, onVerified, stopCamera, supplier],
   );
 
   // Start / stop live camera when modal is open, camera mode active, and no result yet

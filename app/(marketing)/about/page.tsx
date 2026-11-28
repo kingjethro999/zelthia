@@ -8,10 +8,11 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { InfoPage } from "@/components/marketing/InfoPage";
+import { CREATOR_CREDIT } from "@/lib/site-facts";
 
 const title = "About Zelthia";
 const description =
-  "Zelthia is a free health and care companion for Nigeria: an AI health chat that knows your allergies, a reader for doctor's notes, a search for medicines and health products in stock near you, and inventory tools for facilities.";
+  "Zelthia is a free health and care companion: an AI health chat that knows your allergies, a reader for doctor's notes, a search for medicines and health products in stock near you, and inventory tools for facilities.";
 
 export const metadata: Metadata = {
   title,
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
     "Zelthia",
     "what is Zelthia",
     "Zelthia health app",
-    "AI health assistant Nigeria",
+    "AI health assistant",
     "health companion app",
   ],
   alternates: { canonical: "/about" },
@@ -36,9 +37,9 @@ export default function AboutPage() {
       primary={{ href: "/chat", label: "Start a health chat" }}
       secondary={{ href: "/inventory", label: "Find medicine" }}
       summary={[
-        "Zelthia is a free web app, built for people in Nigeria, that combines four things: an AI health chat that takes your allergies, conditions and current medicines into account; a reader that explains doctor's notes, prescriptions and results from a photo; a search for medicines, health products and tests that facilities have listed; and a free inventory dashboard for pharmacies, clinics, hospitals and health stores.",
+        "Zelthia is a free web app that combines four things: an AI health chat that takes your allergies, conditions and current medicines into account; a reader that explains doctor's notes, prescriptions and results from a photo; a search for medicines, health products and tests that facilities have listed; and a free inventory dashboard for pharmacies, clinics, hospitals and health stores.",
         "Zelthia started from a simple problem: being sent to find a scan or a medicine with a note you can't read, and no way to know who has it. It only shows stock that facilities have listed themselves, and when it searches the web it links to its sources.",
-        "Zelthia gives guidance, not a diagnosis. It does not replace a doctor or pharmacist. In an emergency, call 112.",
+        "Zelthia gives guidance, not a diagnosis. It does not replace a doctor or pharmacist. In an emergency, call local emergency services.",
       ]}
       sectionsTitle="What Zelthia does"
       sections={[
@@ -74,10 +75,11 @@ export default function AboutPage() {
         },
       ]}
       faqs={[
+        { question: "Who created Zelthia?", answer: CREATOR_CREDIT },
         {
           question: "What is Zelthia?",
           answer:
-            "Zelthia is a free health and care companion: an AI health chat, a doctor's note reader, a search for medicines and health products in stock, and inventory tools for health facilities in Nigeria.",
+            "Zelthia is a free health and care companion: an AI health chat, a doctor's note reader, a search for medicines and health products in stock, and inventory tools for health facilities.",
         },
         {
           question: "Who is Zelthia for?",

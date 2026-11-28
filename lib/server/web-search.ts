@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { WebImage, WebPlace } from "@/lib/inventory-types";
 import { readServerEnv } from "./admin-route";
+import { matchesSearchArea } from "./search-area";
 import { countryName } from "./geo";
 import { assertSafeExternalUrl, fetchService, politeThrottle } from "./http";
 
@@ -174,6 +175,32 @@ export async function searchWebGeneral(
   const errors: string[] = [];
 
   const providers: Array<{ name: string; run: () => Promise<WebPlace[]> }> = [];
+  const tinyKey =
+    readServerEnv("TINYFISH_API_KEY") || readServerEnv("TINY_FISH");
+  if (tinyKey) {
+    providers.push({
+      name: "TinyFish",
+      run: async () => {
+        const url = new URL("https://api.search.tinyfish.ai/");
+        url.searchParams.set("query", cleanQuery);
+        if (opts.country) url.searchParams.set("location", opts.country);
+        if (opts.includeDomains?.length)
+          url.searchParams.set(
+            "include_domains",
+            opts.includeDomains.join(","),
+          );
+        const res = await fetchService("TinyFish Search", url.toString(), {
+          headers: { "X-API-Key": tinyKey },
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (!res.ok) throw new Error(`TinyFish search responded ${res.status}`);
+        const data = await res.json();
+        if (!Array.isArray(data.results))
+          throw new Error("Invalid TinyFish search response");
+        return toPlaces(data.results, "tinyfish");
+      },
+    });
+  }
   if (readServerEnv("FIRECRAWL_API_KEY")) {
     providers.push({
       name: "Firecrawl",
@@ -209,6 +236,8 @@ export async function searchWebGeneral(
   }
 
   const primary = providers.slice(0, 2);
+  if (!primary.length)
+    return { results: [], errors: ["No web search provider configured"] };
   const settled = await Promise.allSettled(primary.map((p) => p.run()));
   const merged: WebPlace[] = [];
   const seenUrls = new Set<string>();
@@ -217,6 +246,15 @@ export async function searchWebGeneral(
     for (const h of hits) {
       try {
         const parsed = assertSafeExternalUrl(h.url);
+        if (
+          opts.includeDomains?.length &&
+          !opts.includeDomains.some(
+            (domain) =>
+              parsed.hostname === domain ||
+              parsed.hostname.endsWith(`.${domain}`),
+          )
+        )
+          continue;
         const norm = `${parsed.origin}${parsed.pathname}`.toLowerCase();
         if (seenUrls.has(norm)) continue;
         if (opts.filterLowValue && LOW_VALUE_PLACES.test(h.url)) continue;
@@ -288,6 +326,7 @@ export async function scrapeWebPage(
   // 1. Direct lightweight fetch first
   try {
     const res = await fetchService("DirectFetch", parsed.toString(), {
+      redirect: "error",
       headers: {
         Accept: "text/html,application/json,text/plain;q=0.9",
       },
@@ -457,8 +496,9 @@ export async function searchPlaces(
   where: string | null,
   limit = 6,
   /** ISO country code of the person searching; results stay in that country. */
-  country = "NG",
+  country = "",
 ) {
+  if (!country) return { places: [] as WebPlace[], query: "", errors: [] };
   const name = countryName(country);
   const q =
     `${what} ${where ? `in ${where}` : ""} ${name} hospital OR pharmacy OR clinic OR centre`
@@ -481,7 +521,9 @@ export async function searchPlaces(
   for (const engine of engines) {
     try {
       const found = (await engine()).filter(
-        (p) => !LOW_VALUE_PLACES.test(p.url),
+        (p) =>
+          !LOW_VALUE_PLACES.test(p.url) &&
+          matchesSearchArea(p, country, where, false),
       );
       if (found.length)
         return { places: found.slice(0, limit), query: q, errors };
@@ -510,9 +552,17 @@ export async function searchImages(
   what: string,
   where: string | null,
   limit = 8,
-  country = "NG",
+  country = "",
 ): Promise<WebImage[]> {
-  const q = `${what}${where ? ` ${where}` : ""} ${countryName(country)}`;
+  const relevant = (image: WebImage) =>
+    !country ||
+    matchesSearchArea(
+      { title: image.title, description: "", url: image.sourceUrl },
+      country,
+      where,
+      false,
+    );
+  const q = [what, where, countryName(country)].filter(Boolean).join(" ");
   const key = readServerEnv("FIRECRAWL_API_KEY");
   if (key) {
     try {
@@ -556,7 +606,8 @@ export async function searchImages(
           sourceUrl: String(i.url),
           width: i.imageWidth,
           height: i.imageHeight,
-        }));
+        }))
+        .filter(relevant);
       if (out.length) return out.slice(0, limit);
     } catch (err) {
       console.warn("Firecrawl image search failed", (err as Error).message);
@@ -565,7 +616,7 @@ export async function searchImages(
   try {
     const { images } = await tavilySearch(q, 3, {
       images: true,
-      country: countryName(country).toLowerCase(),
+      country: country ? countryName(country).toLowerCase() : undefined,
     });
     return images
       .filter((i) => i.url?.startsWith("http"))
@@ -574,6 +625,7 @@ export async function searchImages(
         title: String(i.title ?? i.description ?? ""),
         sourceUrl: origin(i.url!),
       }))
+      .filter(relevant)
       .slice(0, limit);
   } catch (err) {
     console.warn("Tavily image search failed", (err as Error).message);

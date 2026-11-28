@@ -22,7 +22,7 @@ export const FAQ_DATA: FaqItem[] = [
   {
     question: "Does Zelthia replace a doctor?",
     answer:
-      "No. Zelthia gives general guidance and helps you find care. It does not diagnose or prescribe. If you have chest pain, trouble breathing, heavy bleeding, sudden weakness or confusion, call 112 or go to the nearest emergency unit straight away.",
+      "No. Zelthia gives general guidance and helps you find care. It does not diagnose or prescribe. If you have chest pain, trouble breathing, heavy bleeding, sudden weakness or confusion, call local emergency services or go to the nearest emergency unit straight away.",
   },
   {
     question: "Why does Zelthia ask for my height, weight and allergies?",

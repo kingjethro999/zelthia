@@ -32,8 +32,8 @@ const jsonLd = [
     logo: `${SITE_URL}/icons/icon-512.png`,
     slogan: "Your health and care companion",
     description:
-      "A free health and care companion for Nigeria: AI health chat, doctor's note reader, medicine and health product search, and inventory tools for facilities.",
-    areaServed: { "@type": "Country", name: "Nigeria" },
+      "A free health and care companion: AI health chat, doctor's note reader, medicine and health product search, and inventory tools for facilities.",
+    areaServed: "Worldwide",
   },
   {
     "@context": "https://schema.org",

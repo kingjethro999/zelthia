@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   keywords: [
     "read doctor's handwriting",
     "explain my prescription",
-    "AI symptom checker Nigeria",
+    "AI symptom checker",
     "where to do echo scan",
     "drug interaction checker",
     "health chat",

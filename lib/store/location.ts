@@ -46,7 +46,11 @@ export const useLocationStore = create<LocationState>()(
       name: "zelthia-location",
       // Session only: a precise position should not outlive the visit.
       storage: createJSONStorage(() => sessionStorage),
-      partialize: (s) => ({ ip: s.ip, device: s.device, asked: s.asked }),
+      version: 2,
+      migrate: (old) => ({
+        asked: (old as { asked?: boolean } | null)?.asked === true,
+      }),
+      partialize: (s) => ({ asked: s.asked }),
     },
   ),
 );
@@ -87,24 +91,12 @@ export function requestDeviceLocation(): Promise<UserGeo | null> {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         st.setPermission("granted");
-        const ipGeo = useLocationStore.getState().ip;
-        const geo = (await reverse(
-          pos.coords.latitude,
-          pos.coords.longitude,
-        )) ?? {
-          // Reverse lookup failed: keep the precise point with the IP country.
-          country: ipGeo?.country ?? "NG",
-          countryName: ipGeo?.countryName ?? "Nigeria",
-          region: ipGeo?.region ?? null,
-          city: ipGeo?.city ?? null,
-          lat: Number(pos.coords.latitude.toFixed(3)),
-          lon: Number(pos.coords.longitude.toFixed(3)),
-          source: "device" as const,
-        };
+        const geo = await reverse(pos.coords.latitude, pos.coords.longitude);
         useLocationStore.getState().setDevice(geo);
         resolve(geo);
       },
       (err) => {
+        st.setDevice(null);
         st.setPermission(
           err.code === err.PERMISSION_DENIED ? "denied" : "prompt",
         );

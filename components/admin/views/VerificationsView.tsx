@@ -34,7 +34,7 @@ import { SegmentedControl } from "../ui/SegmentedControl";
 type Filter = "pending" | "verified" | "rejected" | "all";
 
 const DECLINE_TEMPLATES = [
-  "Licence number could not be matched on an official Nigerian registry.",
+  "Licence number could not be matched in the facility’s local licensing register.",
   "Facility name does not match the regulatory licence record.",
   "Licence appears expired or incomplete. Please upload current registration details.",
 ];
@@ -315,8 +315,8 @@ export function VerificationsView() {
 
                     {evidence.length === 0 ? (
                       <p className="mt-2 text-sm text-muted">
-                        No matching .gov.ng portal records found automatically.
-                        Verify manually with PCN, MDCN, HEFAMAA, or NAFDAC
+                        No matching official licensing record was found. Verify
+                        manually with the licensing authority for this facility
                         before approving.
                       </p>
                     ) : (

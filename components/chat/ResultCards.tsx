@@ -211,6 +211,9 @@ export function WebSources({ places }: { places: WebPlace[] }) {
               className="inline-flex max-w-72 items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-2.5 pr-2 text-xs text-ink transition-colors hover:border-brand/50"
             >
               <span className="truncate">
+                {p.widerArea && (
+                  <span className="font-medium">Wider {p.widerArea} · </span>
+                )}
                 {p.title.replace(/\s*[|\-–].*$/, "").slice(0, 40)}
                 <span className="text-muted"> {host(p.url)}</span>
               </span>

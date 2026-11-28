@@ -5,6 +5,8 @@ import {
   CareReferral,
 } from "./types";
 
+import { emergencyNumber } from "@/lib/emergency";
+
 interface FallbackResult {
   message: string;
   triageLevel: TriageLevel;
@@ -14,8 +16,15 @@ interface FallbackResult {
 export function generateClinicalFallback(
   userQuery: string,
   biometrics?: BiometricProfile,
+  options: {
+    country?: string;
+    estimatedCountry?: string;
+    emergency?: boolean;
+    defaultReply?: string;
+    availabilityOnly?: boolean;
+  } = {},
 ): FallbackResult {
-  const query = userQuery.toLowerCase();
+  const query = userQuery.toLowerCase().replace(/[’‘]/g, "'");
   const hasBio = hasActiveBiometrics(biometrics);
 
   // 1. Critical Emergency Red Flags check
@@ -24,6 +33,9 @@ export function generateClinicalFallback(
     "heart attack",
     "shortness of breath",
     "difficulty breathing",
+    "i'm struggling to breathe",
+    "i am struggling to breathe",
+    "my lips are swelling",
     "cannot breathe",
     "can't breathe",
     "choking",
@@ -47,30 +59,23 @@ export function generateClinicalFallback(
     "stiff neck with fever",
   ];
 
-  for (const kw of urgentKeywords) {
-    if (query.includes(kw)) {
-      return {
-        triageLevel: "urgent",
-        referral: {
-          recommended: true,
-          facilityType: "emergency",
-          searchQuery: "Emergency Care Center",
-          actionText: "Find Nearest Emergency Facility",
-          reason: "Immediate in-person emergency evaluation is required.",
-        },
-        message: `### Get emergency care now
-
-The symptom you described (${kw}) needs urgent in-person evaluation and can point to a life-threatening emergency.
-
-**What to do right now**
-1. Call local emergency services now: dial **112** in Nigeria, or **911** (or your local emergency number) elsewhere.
-2. Tell someone near you so you are not alone.
-3. Do not drive yourself; have an ambulance or someone with you take you to the nearest hospital emergency unit.
-4. Sit upright and loosen any tight clothing around your neck and chest while waiting for help.
-
-This chat cannot diagnose or stabilize an emergency, so please get to a hospital right away.`,
-      };
-    }
+  if (options.emergency || urgentKeywords.some((kw) => query.includes(kw))) {
+    const number = emergencyNumber(options.country);
+    const action =
+      number && options.estimatedCountry
+        ? `If you’re in ${options.estimatedCountry}, call ${number} now.`
+        : `Call ${number ?? "your local emergency number"} now.`;
+    return {
+      triageLevel: "urgent",
+      referral: {
+        recommended: true,
+        facilityType: "emergency",
+        searchQuery: "Emergency Care Center",
+        actionText: "Find Nearest Emergency Facility",
+        reason: "Immediate in-person emergency evaluation is required.",
+      },
+      message: `${action} If someone is nearby, ask them to stay with you and help you get emergency care. If an ambulance can't reach you, have someone take you to the nearest emergency department. Don't drive yourself.`,
+    };
   }
 
   // 2. Biometric Contraindication Warnings
@@ -93,7 +98,7 @@ This chat cannot diagnose or stabilize an emergency, so please get to a hospital
         query.includes("penicillin")
       ) {
         bioAlerts.push(
-          "Your profile lists a **penicillin allergy**. Amoxicillin, ampicillin, and Augmentin are penicillin antibiotics and can trigger anaphylaxis, so do not take them without direct doctor clearance.",
+          "You’ve listed a penicillin allergy. Amoxicillin, ampicillin and Augmentin are all penicillins and could cause a severe allergic reaction. Check with your prescriber before taking any of them.",
         );
       }
     }
@@ -106,7 +111,7 @@ This chat cannot diagnose or stabilize an emergency, so please get to a hospital
         query.includes("sulfa")
       ) {
         bioAlerts.push(
-          "Your profile lists a **sulfa allergy**. Avoid sulfonamide antibiotics such as Septrin or Bactrim because they can cause severe allergic reactions.",
+          "You’ve listed a sulfa allergy. Avoid sulfonamide antibiotics such as Septrin or Bactrim because they could cause a severe allergic reaction.",
         );
       }
     }
@@ -126,7 +131,7 @@ This chat cannot diagnose or stabilize an emergency, so please get to a hospital
         query.includes("naproxen")
       ) {
         bioAlerts.push(
-          "Your profile lists an **NSAID or aspirin allergy**. Avoid ibuprofen, diclofenac, and naproxen; ask your pharmacist about paracetamol instead.",
+          "You’ve listed an allergy to aspirin or a related anti-inflammatory. Avoid ibuprofen, diclofenac and naproxen, and ask a pharmacist whether paracetamol is suitable for you.",
         );
       }
     }
@@ -144,7 +149,7 @@ This chat cannot diagnose or stabilize an emergency, so please get to a hospital
         query.includes("sinus")
       ) {
         bioAlerts.push(
-          "With **high blood pressure**, watch out for multi-symptom cold and sinus remedies containing pseudoephedrine or phenylephrine, which can raise blood pressure. Ask a pharmacist for a decongestant-free formula.",
+          "Since you have high blood pressure, check cold and sinus remedies for pseudoephedrine or phenylephrine. Both can raise blood pressure. A pharmacist can help you find one without a decongestant.",
         );
       }
     }
@@ -156,7 +161,7 @@ This chat cannot diagnose or stabilize an emergency, so please get to a hospital
         query.includes("diclofenac")
       ) {
         bioAlerts.push(
-          "With **asthma**, NSAIDs like ibuprofen and aspirin can trigger bronchospasm in sensitive people. Check with a pharmacist and consider paracetamol instead.",
+          "Ibuprofen and aspirin can make breathing harder for some people with asthma. Ask a pharmacist whether paracetamol would be a safer option for you.",
         );
       }
     }
@@ -164,7 +169,7 @@ This chat cannot diagnose or stabilize an emergency, so please get to a hospital
     if (conditions.some((c) => c.includes("diabetes"))) {
       if (query.includes("cough syrup") || query.includes("syrup")) {
         bioAlerts.push(
-          "With **diabetes**, many liquid cough syrups carry high amounts of sugar or corn syrup. Ask your pharmacist for a sugar-free option.",
+          "Since you have diabetes, check the syrup label for added sugar. A pharmacist can help you find a sugar-free option.",
         );
       }
     }
@@ -178,22 +183,23 @@ This chat cannot diagnose or stabilize an emergency, so please get to a hospital
           m.includes("ramipril"),
       )
     ) {
-      if (
-        query.includes("potassium") ||
-        query.includes("ibuprofen") ||
-        query.includes("pain relief")
-      ) {
+      if (query.includes("potassium")) {
         bioAlerts.push(
-          "Since you take an **ACE inhibitor** (such as lisinopril, enalapril, or ramipril), regular NSAIDs can blunt its blood-pressure effect and strain your kidneys.",
+          "The blood pressure medicine in your profile can raise your potassium level. Check with your pharmacist or prescriber before taking a potassium supplement or using a salt substitute that contains potassium.",
+        );
+      }
+      if (query.includes("ibuprofen") || query.includes("pain relief")) {
+        bioAlerts.push(
+          "The ACE inhibitor in your profile can interact with ibuprofen and other anti-inflammatories. Taking them regularly can strain your kidneys and make your blood pressure harder to control.",
         );
       }
     }
   }
 
-  const bioSection =
-    bioAlerts.length > 0
-      ? `\n\n**From your profile**\n${bioAlerts.join("\n\n")}\n`
-      : "";
+  const withAlerts = (advice: string) => [...bioAlerts, advice].join("\n\n");
+
+  if (options.availabilityOnly && options.defaultReply)
+    return { triageLevel: "low", message: withAlerts(options.defaultReply) };
 
   // 3. Scenario: Fever / Malaria / Body aches
   if (
@@ -213,23 +219,10 @@ This chat cannot diagnose or stabilize an emergency, so please get to a hospital
         reason:
           "Find verified Artemether/Lumefantrine and Rapid Diagnostic Kits at nearby Zelthia pharmacies.",
       },
-      message: `A fever with chills or body aches should be tested properly rather than treated by guesswork.${bioSection}
+      message:
+        withAlerts(`Fever and chills can have several causes. If malaria is a possibility, a clinic or pharmacy can do a finger-prick test before you start malaria medicine. Sip water or oral rehydration solution while you arrange care.
 
-**What to do next**
-- Get a malaria Rapid Diagnostic Test (RDT) or blood film at a pharmacy or clinic before starting antimalarials.
-- If malaria is confirmed, first-line treatment is usually an ACT such as **artemether-lumefantrine** or artesunate-amodiaquine taken with food or milk to improve absorption.
-- For fever and aches, adults typically use paracetamol 500 mg to 1000 mg every 6 to 8 hours (never more than 4000 mg in 24 hours).
-- Drink clean water or oral rehydration salts steadily to replace fluids lost from sweating.
-
-**When to go in right away**
-- Fever above 39.5°C (103°F) that does not drop after paracetamol
-- Persistent vomiting that keeps you from holding down fluids or tablets
-- Confusion, severe drowsiness, or seizures
-- Yellow eyes or dark tea-colored urine
-
-**Questions to ask**
-- "Can you run a finger-prick RDT before dispensing malaria medicine?"
-- "Does this antimalarial interact with anything else I take?"`,
+Get urgent care if you can't keep fluids down, feel confused or very drowsy, have a seizure, or notice yellow eyes or unusually dark urine. A fever above 39.5°C (103°F) that stays high after paracetamol also needs urgent care.`),
     };
   }
 
@@ -251,30 +244,16 @@ This chat cannot diagnose or stabilize an emergency, so please get to a hospital
         reason:
           "Locate soothing topical creams and antihistamines in local partner stock.",
       },
-      message: `Skin rashes often come from contact irritation (soaps, detergents, cosmetics), heat rash, insect bites, or superficial fungal infections.${bioSection}
+      message:
+        withAlerts(`For an itchy patch, a cool damp cloth may help. Wash gently with lukewarm water and a fragrance-free soap. A pharmacist can look at the rash before you choose a cream. Avoid steroid creams on broken or weeping skin, ringworm or blisters because they can worsen some infections.
 
-**What helps at home**
-- Wash the area with lukewarm water and mild, fragrance-free soap, then pat dry gently.
-- For small, non-infected itchy patches, a thin layer of **hydrocortisone 1% cream** 1 to 2 times daily for up to 7 days can calm inflammation.
-- If itching disrupts sleep or daily life, an oral non-drowsy antihistamine such as cetirizine 10 mg or loratadine 10 mg may help.
-- Keep nails short and use a cool damp cloth so scratching does not break the skin.
-
-**When to skip hydrocortisone cream**
-- Do **not** put steroid creams on open sores, weeping skin, ringworm, fungal infections, or viral blisters (cold sores, shingles), as steroids can worsen fungal and viral infections.
-
-**When to see a doctor**
-- A rash spreading quickly across large areas of your body
-- Facial or lip swelling, trouble swallowing, or widespread hives (call 112/911 right away)
-- Warm skin, pus, yellow crusting, or worsening pain around the rash`,
+Get medical care if the rash spreads quickly, becomes warm or more painful, or starts to ooze pus or form a yellow crust. If your face or lips swell, you have trouble swallowing or breathing, or you develop widespread hives, get emergency help now.`),
     };
   }
 
-  // 5. Scenario: Pharmacy stock / Antibiotics inquiry
+  // 5. Antibiotics inquiry
   if (
     query.includes("antibiotic") ||
-    query.includes("stock") ||
-    query.includes("pharmacy") ||
-    query.includes("prescription") ||
     query.includes("amoxicillin") ||
     query.includes("ciprofloxacin") ||
     query.includes("augmentin")
@@ -289,14 +268,10 @@ This chat cannot diagnose or stabilize an emergency, so please get to a hospital
         reason:
           "Search licensed community pharmacies for verified prescription stock and landmark directions.",
       },
-      message: `Antibiotics treat bacterial infections, not viral illnesses such as the common cold or flu.${bioSection}
+      message:
+        withAlerts(`A clinician can check whether an antibiotic will help. Antibiotics treat bacterial infections and won't help a cold or flu. If one was prescribed for you, follow the prescribed dose and course. Avoid leftover tablets or anyone else's prescription.
 
-**How to use antibiotics safely**
-- Get antibiotics only after a proper clinical check and valid prescription from a registered doctor or clinic.
-- Finish the full prescribed course even if you feel better early; stopping halfway drives antimicrobial resistance.
-- Never take leftover tablets or another person's prescription.
-
-You can check live pharmacy and dispensary stock, pack verifications, and landmark directions in Zelthia's directory. Go to a clinic or hospital right away if you have a persistent high fever, rapid pulse, worsening localized pain, or spreading red streaks from a wound.`,
+Get medical care right away if you have a persistent high fever, a racing pulse, worsening pain in one area or red streaks spreading from a wound.`),
     };
   }
 
@@ -305,12 +280,10 @@ You can check live pharmacy and dispensary stock, pack verifications, and landma
     query.includes("drug interaction") ||
     query.includes("interaction") ||
     query.includes("combine") ||
-    query.includes("take together") ||
+    /\btake\b[^.!?\n]{0,80}\btogether\b/.test(query) ||
     query.includes("side effect")
   ) {
-    const medList =
-      biometrics?.currentMedications?.join(", ") ||
-      "None listed in your profile";
+    const medList = biometrics?.currentMedications?.join(", ");
     return {
       triageLevel: "low",
       referral: {
@@ -321,32 +294,18 @@ You can check live pharmacy and dispensary stock, pack verifications, and landma
         reason:
           "Review your medication regimen with a licensed clinical pharmacist on Zelthia.",
       },
-      message: `Active medicines checked from your profile: **${medList}**.${bioSection}
-
-**Common combinations to watch out for**
-- NSAIDs (ibuprofen, diclofenac) taken alongside blood-pressure medicines can reduce blood-pressure control and add strain on the kidneys.
-- Tetracyclines and fluoroquinolones bind with calcium, magnesium, iron, dairy, and antacids, which can cut absorption roughly in half.
-- Alcohol interacts strongly with metronidazole (Flagyl), triggering severe nausea and vomiting.
-
-Ask a licensed pharmacist to check any new medicine, supplement, or herbal product against your full medication list before taking them together.`,
+      message: withAlerts(
+        `${medList ? `You’ve listed ${medList} in your profile. ` : ""}I can’t confirm whether these are safe to take together. A pharmacist can check the names and doses on the packs against the medicines and supplements you already take.`,
+      ),
     };
   }
 
-  // 7. General / Default Clinical Guidance
+  // If no clinical rule matched, preserve any specific allergy or interaction warning.
   return {
     triageLevel: "low",
-    referral: {
-      recommended: true,
-      facilityType: "clinic",
-      searchQuery: "Primary Care Consultation",
-      actionText: "Find Local Healthcare Centers",
-      reason:
-        "Connect with community clinics and pharmacies registered on Zelthia.",
-    },
-    message: `I'd rather not guess about your health without looking at it properly.${bioSection}
-
-If it's not urgent, try again in a minute and I'll look at it properly. In the meantime, a pharmacist at any community pharmacy can usually help with everyday symptoms and medicines.
-
-**Go to a hospital or call 112 now** if you have trouble breathing, chest pain or tightness, sudden weakness or fainting, a high fever that won't come down, or pain that keeps getting worse.`,
+    message: withAlerts(
+      options.defaultReply ||
+        "I couldn’t finish answering that just now. Please try again in a moment.",
+    ),
   };
 }

@@ -10,6 +10,7 @@ export interface BiometricProfile {
   bloodGroup?: BloodGroup;
   /** Town or area the user is usually in, for finding care nearby. */
   location?: string;
+  country?: string;
   /** Height in centimetres. */
   heightCm?: number | null;
   /** Weight in kilograms. */
@@ -62,6 +63,7 @@ export function hasActiveBiometrics(
   if (!profile) return false;
   return Boolean(
     (profile.age && String(profile.age).trim() !== "") ||
+    profile.country ||
     (Boolean(profile.location) && profile.location!.trim() !== "") ||
     (Boolean(profile.biologicalSex) &&
       profile.biologicalSex !== "prefer-not-to-say") ||

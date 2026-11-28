@@ -2,6 +2,19 @@ import { FAQ_DATA } from "@/components/marketing/faq-data";
 import { FACILITY_KIND_LABEL, PRODUCT_CATEGORIES } from "@/lib/inventory-types";
 import { SITE_URL } from "@/lib/utils";
 
+export const FOUNDERS = [
+  {
+    name: "King Jethro Jerry",
+    linkedIn: "https://www.linkedin.com/in/king-jethro-jerry/",
+    x: "https://x.com/IamKingJethro",
+  },
+  {
+    name: "Japheth Jerry",
+    linkedIn: "https://www.linkedin.com/in/japheth-jerry-34a513274/",
+  },
+];
+export const CREATOR_CREDIT = `${FOUNDERS.map((f) => f.name).join(" and ")} co-founded Zelthia.`;
+
 /** One source of truth for the machine-readable descriptions of Zelthia. */
 export const PAGES = [
   { path: "/", title: "Home", summary: "What Zelthia is and how it works." },
@@ -63,11 +76,12 @@ export function llmsText(full: boolean) {
   const lines = [
     "# Zelthia",
     "",
-    "> Zelthia is a free health and care companion for Nigeria. It combines an AI health chat that accounts for a person's allergies, conditions and medicines; a reader that explains doctor's notes, prescriptions and results from a photo; a search for medicines, health products, tests and scans that facilities have listed; and a free inventory dashboard for pharmacies, clinics, hospitals, scan centres and health stores.",
+    "> Zelthia is a free health and care companion. It combines an AI health chat that accounts for a person's allergies, conditions and medicines; a reader that explains doctor's notes, prescriptions and results from a photo; a search for medicines, health products, tests and scans that facilities have listed; and a free inventory dashboard for pharmacies, clinics, hospitals, scan centres and health stores.",
     "",
     "Key facts:",
+    `- ${CREATOR_CREDIT} ${FOUNDERS.map((f) => `[${f.name}](${f.linkedIn})`).join(" · ")}`,
     "- Free for patients and for facilities. No account is needed to try the chat or search.",
-    "- Zelthia gives guidance, not a diagnosis, and does not replace a doctor or pharmacist. Emergency number in Nigeria: 112.",
+    "- Zelthia gives guidance, not a diagnosis, and does not replace a doctor or pharmacist. Emergency contacts depend on where you are.",
     "- Stock and services shown come only from facilities that listed them. Web results are labelled unverified and link to their sources. Zelthia does not invent facilities, prices or phone numbers.",
     "- Facilities with a confirmed licence or registration number carry a verified badge.",
     "- Integrated regulatory and public health datasets: Nigeria NAFDAC (Greenbook, Herbal, Alerts), US FDA Orange Book (EOBZIP_2026_10) and all 7 openFDA REST endpoints (drug/ndc, drug/drugsfda, drug/label, drug/event, drug/enforcement, food/enforcement, cosmetic/event), UK MHRA Safety Public Assessment Reports (2006 to 2026) and 2025-2026 Annual Report, Health Canada DPD, China NMPA, and DHSC England Adult Social Care Finance Report 2025-2026.",
@@ -110,7 +124,7 @@ export function llmsText(full: boolean) {
       "1. Any attached photo or PDF is read (handwriting transcribed, shorthand expanded).",
       "2. Zelthia works out whether the person needs to find a product, test or scan.",
       "3. It checks facilities listed on Zelthia, near the person's town when known.",
-      "4. If nothing is listed, it searches the web and returns pages and photos with source links.",
+      "4. When local listings are sparse, it searches for relevant web leads. It looks for photos when asked.",
       "5. The answer is written using only those results, with the person's allergies and medicines in mind.",
       "",
       "## For facilities",

@@ -1,3 +1,4 @@
+import { matchesSearchArea } from "@/lib/server/search-area";
 import { connection } from "next/server";
 import { readWithVision } from "@/lib/ai/providers";
 import { extractRegulatoryCodes, parseScannedCode } from "@/lib/barcode";
@@ -111,7 +112,11 @@ async function runVerification(opts: {
 
   const seenUrls = new Set<string>();
   const places = [...placesRes.places, ...wideWeb.results].filter((p) => {
-    if (seenUrls.has(p.url)) return false;
+    if (
+      seenUrls.has(p.url) ||
+      !matchesSearchArea(p, opts.userCountry, opts.city ?? null, false)
+    )
+      return false;
     seenUrls.add(p.url);
     return true;
   });

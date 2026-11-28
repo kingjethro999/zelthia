@@ -98,7 +98,9 @@ async function LocalPricing() {
         }}
       />
       <p className="mt-6 text-sm text-muted">
-        Prices for {geo.countryName}, per month.
+        {geo.countryName
+          ? `Monthly prices for ${geo.countryName}.`
+          : "Monthly international prices."}
       </p>
       <div className="mt-6">
         <PricingPlans region={region} />

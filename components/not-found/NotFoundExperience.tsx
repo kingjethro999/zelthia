@@ -1,5 +1,6 @@
 "use client";
 
+import { EmergencyContact } from "@/components/shared/EmergencyContact";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -495,13 +496,7 @@ export function NotFoundExperience() {
               <Phone className="h-3.5 w-3.5 shrink-0 text-alert" aria-hidden />
               <span>
                 Zelthia doesn&apos;t replace a doctor. In an emergency, call{" "}
-                <a
-                  href="tel:112"
-                  className="font-semibold text-ink underline-offset-4 hover:underline"
-                >
-                  112
-                </a>
-                .
+                <EmergencyContact />.
               </span>
             </p>
           </div>

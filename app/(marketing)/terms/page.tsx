@@ -22,7 +22,8 @@ export default function TermsPage() {
           Act 2018 (UKPGA c. 12) and the Nigeria Data Protection Act 2023, AI
           guidance is strictly informational; always check with a qualified
           health worker before starting, stopping or changing a medicine. In an
-          emergency, call 112 or go to the nearest emergency unit.
+          emergency, call local emergency services or go to the nearest
+          emergency unit.
         </p>
       </section>
 

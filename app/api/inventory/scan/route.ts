@@ -1,3 +1,4 @@
+import { resolveCountry } from "@/lib/server/geo";
 import { connection } from "next/server";
 import { readWithVision } from "@/lib/ai/providers";
 import { extractRegulatoryCodes, parseScannedCode } from "@/lib/barcode";
@@ -161,10 +162,11 @@ export async function POST(req: Request) {
 
     const body = await readJson(req);
     const facilityId = cleanStr(body.facilityId, 64);
-    if (facilityId) {
-      const owned = await getOwnedFacility(facilityId, user.id);
-      if (!owned) throw new HttpError("Facility not found.", 404);
-    }
+    const owned = facilityId
+      ? await getOwnedFacility(facilityId, user.id)
+      : null;
+    if (facilityId && !owned) throw new HttpError("Facility not found.", 404);
+    const country = owned?.country || (await resolveCountry(req, body.country));
 
     const rawBarcodeInput = cleanStr(body.barcode, 180);
     const rawCodeInput = cleanStr(body.code, 180);
@@ -309,6 +311,7 @@ export async function POST(req: Request) {
       await Promise.all([
         verifyHealthProduct({
           name: searchName,
+          userCountry: country,
           genericName: genericName || undefined,
           category,
           nafdacCode: nafdacNumber || undefined,
@@ -328,9 +331,11 @@ export async function POST(req: Request) {
           : Promise.resolve(null),
         searchWebGeneral(
           `${searchName} ${genericName} ${nafdacNumber} manufacturer pharmacy`,
-          { limit: 5, country: "NG", filterLowValue: true },
+          { limit: 5, country: country || undefined, filterLowValue: true },
         ).catch(() => ({ results: [], errors: [] })),
-        searchImages(`${searchName} ${manufacturer}`, null, 4).catch(() => []),
+        searchImages(`${searchName} ${manufacturer}`, null, 4, country).catch(
+          () => [],
+        ),
         facilityId && supplier
           ? supplierRiskFlag(supplier, facilityId).catch(() => null)
           : Promise.resolve(null),

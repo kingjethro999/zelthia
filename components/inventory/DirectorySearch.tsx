@@ -1,8 +1,10 @@
 "use client";
 
+import { useSession } from "@/lib/store/session";
+import { useCountries } from "@/lib/store/countries";
 import { useUserGeo } from "@/lib/store/location";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -20,6 +22,7 @@ import {
   ShieldCheck,
   Store,
 } from "lucide-react";
+import { TextField } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/Choice";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -65,10 +68,19 @@ const PACK_CODE: Record<string, string> = {
 export function DirectorySearch() {
   const router = useRouter();
   const geo = useUserGeo();
-  const country = geo?.country ?? "";
+  const countries = useCountries();
+  const savedCountry = useSession((s) => s.profile.country);
   const params = useSearchParams();
+  const [selection, setSelection] = useState(params.get("country") ?? "");
+  const country =
+    selection ||
+    savedCountry ||
+    (geo?.source !== "default" ? geo?.country : "") ||
+    "";
+  const countryLabel = countries.find((c) => c.code === country)?.name;
+
   const [q, setQ] = useState(params.get("search") ?? "");
-  const [city, setCity] = useState(params.get("city") ?? "ALL");
+  const [city, setCity] = useState(params.get("city") ?? "");
   const [category, setCategory] = useState("ALL");
   const [inStock, setInStock] = useState(true);
   const [matches, setMatches] = useState<DirectoryMatch[] | null>(null);
@@ -84,46 +96,65 @@ export function DirectorySearch() {
     error?: string;
   }>({ status: "idle", places: [], report: null });
 
+  const directoryRequest = useRef<AbortController | null>(null);
+  const webRequest = useRef<AbortController | null>(null);
   const run = useCallback(async () => {
+    directoryRequest.current?.abort();
+    webRequest.current?.abort();
+    if (!country) return;
+    const ctrl = new AbortController();
+    directoryRequest.current = ctrl;
     setLoading(true);
     setError(null);
     setWeb({ status: "idle", places: [], report: null });
     const qs = new URLSearchParams({ q, inStock: inStock ? "1" : "0" });
     if (country) qs.set("country", country);
-    if (city !== "ALL") qs.set("city", city);
+    if (city.trim()) qs.set("city", city.trim());
     if (category !== "ALL") qs.set("category", category);
     try {
-      const res = await fetch(`/api/directory?${qs}`);
+      const res = await fetch(`/api/directory?${qs}`, { signal: ctrl.signal });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
+      if (ctrl.signal.aborted) return;
       setMatches(data.matches);
       setCities(data.cities);
     } catch (err) {
-      setError((err as Error).message || "Search is unavailable right now.");
+      if (!ctrl.signal.aborted)
+        setError((err as Error).message || "Search is unavailable right now.");
     } finally {
-      setLoading(false);
+      if (!ctrl.signal.aborted) setLoading(false);
     }
   }, [q, city, category, inStock, country]);
 
   // Re-run when filters change; typing waits for a short pause.
   useEffect(() => {
     const t = setTimeout(run, q ? 350 : 0);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      directoryRequest.current?.abort();
+      webRequest.current?.abort();
+    };
   }, [run, q]);
 
   const verifyAndSearchWeb = async (refresh = false) => {
     const cleanQ = q.trim();
-    if (cleanQ.length < 2) return;
+    if (cleanQ.length < 2 || !country) return;
+    webRequest.current?.abort();
+    const ctrl = new AbortController();
+    webRequest.current = ctrl;
     setWeb({ status: "loading", places: [], report: null });
     const qs = new URLSearchParams({ q: cleanQ });
     if (country) qs.set("country", country);
-    if (city !== "ALL") qs.set("city", city);
+    if (city.trim()) qs.set("city", city.trim());
     if (category !== "ALL") qs.set("category", category);
     if (refresh) qs.set("refresh", "1");
     try {
-      const res = await fetch(`/api/directory/verify?${qs}`);
+      const res = await fetch(`/api/directory/verify?${qs}`, {
+        signal: ctrl.signal,
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
+      if (ctrl.signal.aborted) return;
       setWeb({
         status: "done",
         places: data.places ?? [],
@@ -131,6 +162,7 @@ export function DirectorySearch() {
         report: data.report ?? null,
       });
     } catch (err) {
+      if (ctrl.signal.aborted) return;
       setWeb({
         status: "error",
         places: [],
@@ -170,8 +202,8 @@ export function DirectorySearch() {
         {!searching && (
           <p className="mx-auto mt-3 max-w-xl text-center text-muted">
             Search what pharmacies and clinics
-            {geo ? ` in ${geo.countryName}` : " near you"} have in stock, or
-            scan a pack to check it against{" "}
+            {countryLabel ? ` in ${countryLabel}` : " near you"} have in stock,
+            or scan a pack to check it against{" "}
             {REGULATOR[country] ? `${REGULATOR[country]} and ` : ""}other public
             medicine registers.
           </p>
@@ -180,9 +212,11 @@ export function DirectorySearch() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            router.replace(
-              q ? `/inventory?search=${encodeURIComponent(q)}` : "/inventory",
-            );
+            const query = new URLSearchParams();
+            if (q) query.set("search", q);
+            if (country) query.set("country", country);
+            if (city.trim()) query.set("city", city.trim());
+            router.replace(query.size ? `/inventory?${query}` : "/inventory");
             void run();
           }}
           className="mt-6 flex items-center gap-1.5 rounded-3xl border border-line bg-surface p-2 shadow-[0_8px_30px_-18px_rgba(13,59,53,0.35)] transition-shadow focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20"
@@ -227,18 +261,34 @@ export function DirectorySearch() {
 
         <div className="mt-4 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:justify-center">
           <Select
-            label="City"
-            hideLabel
-            size="sm"
+            label="Search country"
+            searchable
+            value={country}
+            placeholder="Choose a country"
+            options={countries.map((c) => ({ value: c.code, label: c.name }))}
+            onChange={(value) => {
+              setSelection(value);
+              setCity("");
+              setMatches(null);
+              setCities([]);
+              setWeb({ status: "idle", places: [] });
+            }}
+          />
+          <TextField
+            label="Town or city"
             icon={MapPin}
             className="min-w-0 sm:w-44"
+            list="directory-cities"
             value={city}
-            onChange={setCity}
-            options={[
-              { value: "ALL", label: "All cities" },
-              ...cities.map((c) => ({ value: c, label: c })),
-            ]}
+            maxLength={80}
+            placeholder="All cities"
+            onChange={(e) => setCity(e.target.value)}
           />
+          <datalist id="directory-cities">
+            {cities.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
           <Select
             label="Category"
             hideLabel
@@ -302,7 +352,11 @@ export function DirectorySearch() {
           </div>
         )}
 
-        {error ? (
+        {!country ? (
+          <p className="text-sm text-muted">
+            Choose a country to see local listings.
+          </p>
+        ) : error ? (
           <p
             role="alert"
             className="flex items-center gap-2 rounded-xl border border-alert/25 bg-alert-soft p-4 text-sm text-alert"
@@ -351,12 +405,12 @@ export function DirectorySearch() {
                   loading={web.status === "loading"}
                 >
                   <Globe className="h-4 w-4" aria-hidden />
-                  Verify & search web{city !== "ALL" ? ` near ${city}` : ""}
+                  Verify & search web{city.trim() ? ` near ${city}` : ""}
                 </Button>
               )}
               {q && (
                 <ButtonLink
-                  href={`/chat?q=${encodeURIComponent(`Where can I get ${q}${city !== "ALL" ? ` in ${city}` : ""}?`)}`}
+                  href={`/chat?q=${encodeURIComponent(`Where can I get ${q} in ${[city.trim(), countryLabel].filter(Boolean).join(", ")}?`)}`}
                   variant="secondary"
                 >
                   <MessageCircleHeart className="h-4 w-4" aria-hidden />
@@ -398,7 +452,8 @@ export function DirectorySearch() {
         open={scanOpen}
         onClose={() => setScanOpen(false)}
         mode="verify"
-        city={city === "ALL" ? null : city}
+        country={country}
+        city={city.trim() || null}
         onVerified={handleVerifiedFromScanner}
       />
     </div>

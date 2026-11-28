@@ -249,7 +249,7 @@ export const useChat = create<ChatState>()((set, get) => ({
             });
             break;
           case "delta":
-            set((s) => ({ liveText: s.liveText + e.text }));
+            set((s) => ({ liveText: e.replace ? e.text : s.liveText + e.text }));
             break;
           case "done":
             set((s) => ({

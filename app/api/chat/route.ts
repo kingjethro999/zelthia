@@ -314,7 +314,7 @@ export async function POST(req: NextRequest) {
         emit({
           type: "error",
           message:
-            "Zelthia couldn't finish this answer. Check your connection and send it again. If symptoms are severe, call 112.",
+            "Zelthia couldn't finish this answer. Check your connection and send it again. If symptoms are severe, call local emergency services.",
         });
       } finally {
         controller.close();

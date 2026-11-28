@@ -1,4 +1,5 @@
 import "server-only";
+import { productNameTokens } from "@/lib/regulators";
 import mhraParsJson from "./datasets/mhra-safety-pars.json";
 import mhraRefJson from "./datasets/mhra-reference.json";
 
@@ -116,10 +117,9 @@ export function searchMhraSafetyPars(
   const combined = `${query} ${genericName ?? ""}`.toLowerCase().trim();
   if (combined.length < 3) return [];
 
-  const tokens = combined
-    .replace(/[^a-z0-9\s-]/g, " ")
-    .split(/\s+/)
-    .filter((t) => t.length >= 4);
+  const tokens = new Set(
+    productNameTokens(combined).filter((t) => t.length >= 4),
+  );
 
   const triggeredTerms = new Map<string, string>();
   for (const c of CLINICAL_CLASS_TRIGGERS) {

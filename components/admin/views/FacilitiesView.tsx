@@ -199,7 +199,7 @@ export function FacilitiesView() {
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
             <span>
               Inspect listed pharmacies, clinics, hospitals, and diagnostic
-              centres across Nigeria.{" "}
+              centres on Zelthia.{" "}
               <span className="tabular font-semibold text-ink">{total}</span>{" "}
               matching listing{total === 1 ? "" : "s"}.
             </span>

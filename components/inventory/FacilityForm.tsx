@@ -26,6 +26,7 @@ import {
   type Facility,
   type FacilityKind,
 } from "@/lib/inventory-types";
+import { useCountries } from "@/lib/store/countries";
 import { useUserGeo } from "@/lib/store/location";
 import { VoiceRecorder } from "./VoiceRecorder";
 
@@ -91,36 +92,6 @@ const COUNTRY_COPY: Record<string, CountryCopy> = {
 };
 
 const copyFor = (country: string): CountryCopy => COUNTRY_COPY[country] ?? {};
-
-interface CountryOption {
-  code: string;
-  name: string;
-  phoneCode: string;
-}
-
-let countriesCache: Promise<CountryOption[]> | null = null;
-function loadCountries(): Promise<CountryOption[]> {
-  countriesCache ??= fetch("/api/geo/countries")
-    .then((r) => r.json())
-    .then((d: { countries: CountryOption[] }) => d.countries)
-    .catch(() => {
-      countriesCache = null;
-      return [];
-    });
-  return countriesCache;
-}
-
-function useCountries() {
-  const [list, setList] = useState<CountryOption[]>([]);
-  useEffect(() => {
-    let live = true;
-    void loadCountries().then((c) => live && setList(c));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return list;
-}
 
 function useRegions(country: string) {
   const [regions, setRegions] = useState<{ code: string; name: string }[]>([]);
@@ -199,8 +170,9 @@ export function BasicsSection({ f, set, fieldError }: SectionProps) {
   const geo = useUserGeo();
   // Start from where the person is; they can change it.
   useEffect(() => {
-    if (!f.country && geo?.country) set("country", geo.country);
-  }, [f.country, geo?.country, set]);
+    if (!f.country && geo?.source !== "default" && geo?.country)
+      set("country", geo.country);
+  }, [f.country, geo?.country, geo?.source, set]);
   const copy = copyFor(f.country);
   const dial = countries.find((c) => c.code === f.country)?.phoneCode;
   const dialPrefix = dial ? `+${dial.replace(/^\+/, "")}` : "";

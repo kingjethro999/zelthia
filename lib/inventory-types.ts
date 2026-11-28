@@ -118,6 +118,7 @@ export interface RegistrySourceFinding {
     | "Health Canada DPD"
     | "UK MHRA"
     | "UK MHRA Safety PAR"
+    | "UK Product Safety Report"
     | "China NMPA"
     | "Global Pharmacovigilance"
     | "Barcode Registry";
@@ -142,6 +143,7 @@ export interface RegulatoryAlertFlag {
     | "CATEGORY_MISMATCH"
     | "ENTITY_MISMATCH"
     | "ACTIVE_RECALL"
+    | "PRODUCT_SAFETY_NOTICE"
     | "EXPIRED_PACK"
     | "EXPIRED_LICENCE"
     | "DISCONTINUED_DRUG"
@@ -238,6 +240,8 @@ export interface DirectoryMatch {
 
 /** A place found on the open web; never verified by Zelthia. */
 export interface WebPlace {
+  /** Location supported by a broader city match after a neighbourhood search. */
+  widerArea?: string;
   title: string;
   url: string;
   description: string;

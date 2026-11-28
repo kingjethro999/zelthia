@@ -223,23 +223,20 @@ export async function complete(
 ) {
   const errors: string[] = [];
   for (const p of configured()) {
-    try {
-      return {
-        text: await completeOne(p, system, turns, Boolean(opts.json)),
-        model: p.model,
-      };
-    } catch (err) {
-      errors.push((err as Error).message);
-      // A provider that rejects json mode may still answer in plain text.
-      if (opts.json) {
-        try {
-          return {
-            text: await completeOne(p, system, turns, false),
-            model: p.model,
-          };
-        } catch {
-          /* fall through to the next provider */
+    // Some providers accept JSON mode but return prose. Treat that as a failed
+    // plan/review and try the next supported format or provider.
+    for (const jsonMode of opts.json ? [true, false] : [false]) {
+      try {
+        let text = await completeOne(p, system, turns, jsonMode);
+        if (opts.json) {
+          const object = text.match(/\{[\s\S]*\}/)?.[0];
+          if (!object || !JSON.parse(object))
+            throw new Error("Expected a JSON object");
+          text = object;
         }
+        return { text, model: p.model };
+      } catch (err) {
+        errors.push((err as Error).message);
       }
     }
   }

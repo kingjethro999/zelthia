@@ -50,3 +50,41 @@ const NEUTRAL: RegulatorCopy = {
 
 export const regulatorCopy = (country?: string | null): RegulatorCopy =>
   (country && COPY[country.toUpperCase()]) || NEUTRAL;
+
+/** Ignore pack forms and company suffixes when identifying a product by name. */
+export const productNameTokens = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(
+      (t) =>
+        t.length >= 3 &&
+        ![
+          "tablet",
+          "tablets",
+          "capsule",
+          "capsules",
+          "syrup",
+          "cream",
+          "lotion",
+          "drops",
+          "injection",
+          "pack",
+          "packs",
+          "plus",
+          "extra",
+          "forte",
+          "oral",
+          "suspension",
+          "solution",
+          "drug",
+          "ltd",
+          "plc",
+          "inc",
+          "pharm",
+          "pharma",
+          "pharmaceutical",
+          "pharmaceuticals",
+        ].includes(t),
+    );

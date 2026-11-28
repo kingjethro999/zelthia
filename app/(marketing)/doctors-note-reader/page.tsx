@@ -13,7 +13,7 @@ import { InfoPage } from "@/components/marketing/InfoPage";
 
 const title = "Read a doctor's handwriting, prescription or referral note";
 const description =
-  "Upload a photo of a doctor's note, prescription, referral card or lab result. Zelthia reads the handwriting, explains it in plain language, and finds where to get the test, scan or medicine near you in Nigeria.";
+  "Upload a photo of a doctor's note, prescription, referral card or lab result. Zelthia reads the handwriting, explains it in plain language, and finds where to get the test, scan or medicine near you.";
 
 export const metadata: Metadata = {
   title,
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     "understand referral letter",
     "what does my lab result mean",
     "where to do 2D echo scan",
-    "where to do MRI scan Nigeria",
+    "where to do MRI scan near me",
     "prescription reader app",
   ],
   alternates: { canonical: "/doctors-note-reader" },
@@ -127,7 +127,7 @@ export default function DoctorsNoteReaderPage() {
         {
           question: "Is it a replacement for my doctor?",
           answer:
-            "No. Zelthia explains and helps you find care. It does not diagnose or prescribe. In an emergency call 112.",
+            "No. Zelthia explains and helps you find care. It does not diagnose or prescribe. In an emergency call local emergency services.",
         },
         {
           question: "Who can see the documents I upload?",

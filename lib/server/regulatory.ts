@@ -12,6 +12,7 @@ import type {
   RegistrySourceFinding,
 } from "@/lib/inventory-types";
 import { query } from "./db";
+import { productNameTokens } from "@/lib/regulators";
 import { countryName } from "./geo";
 import {
   greenbookByName,
@@ -30,7 +31,7 @@ export const PERMANENT_VERIFICATION_DISCLAIMER =
   "Zelthia checks public registration records and web sources, not physical chemical composition. Always inspect the physical pack, batch number, security seal, and expiry date.";
 
 export const MANDATORY_UNLISTED_WARNING =
-  "Could not find any documented regulatory listing for this product across NAFDAC, US FDA, Health Canada, UK MHRA, or international public registries. Never assume why a product is unlisted. Consult a licensed pharmacy, clinic, or hospital nearby before using or stocking it.";
+  "We couldn't confirm registration in the records checked. Ask a licensed pharmacist to verify the number on the pack before using or stocking it.";
 
 const MEDICAL_CATEGORIES = new Set([
   "Medicine",
@@ -80,43 +81,6 @@ export interface BarcodeMetadata {
   source?: string;
 }
 
-const cleanTokens = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .split(/\s+/)
-    .filter(
-      (t) =>
-        t.length >= 3 &&
-        ![
-          "tablet",
-          "tablets",
-          "capsule",
-          "capsules",
-          "syrup",
-          "cream",
-          "lotion",
-          "drops",
-          "injection",
-          "pack",
-          "packs",
-          "plus",
-          "extra",
-          "forte",
-          "oral",
-          "suspension",
-          "solution",
-          "drug",
-          "ltd",
-          "plc",
-          "inc",
-          "pharm",
-          "pharma",
-          "pharmaceutical",
-          "pharmaceuticals",
-        ].includes(t),
-    );
-
 function safeUrl(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
   try {
@@ -132,8 +96,8 @@ function safeUrl(raw: string | undefined): string | undefined {
 function buildCacheKey(input: VerifyProductInput): string {
   const parts = [
     // Bump when verdict rules change so older cached verdicts are not reused.
-    "v3",
-    (input.userCountry ?? "NG").toUpperCase(),
+    "v4",
+    (input.userCountry ?? "").toUpperCase(),
     input.name.trim().toLowerCase(),
     (input.genericName ?? "").trim().toLowerCase(),
     (input.category ?? "").trim().toLowerCase(),
@@ -339,8 +303,8 @@ async function checkNafdac(
   const cleanName = input.name.replace(/"/g, "").trim();
   const claimTokens = [
     ...new Set([
-      ...cleanTokens(input.name),
-      ...cleanTokens(input.genericName ?? ""),
+      ...productNameTokens(input.name),
+      ...productNameTokens(input.genericName ?? ""),
     ]),
   ];
 
@@ -455,7 +419,7 @@ async function checkNafdac(
       const recs = await greenbookByName(cleanName);
       okCalls++;
       reached = true;
-      const brandTokens = cleanTokens(input.name);
+      const brandTokens = productNameTokens(input.name);
       const needed = Math.min(2, brandTokens.length);
       nameRecords = recs
         .filter(
@@ -540,7 +504,6 @@ async function checkNafdac(
     if (r.status === "fulfilled") {
       if (r.value.errors.length === 0 || r.value.results.length > 0) {
         okCalls++;
-        if (needsWebRegistration) reached = true;
       } else failedCalls++;
       for (const hit of r.value.results) {
         if (!seen.has(hit.url)) {
@@ -613,6 +576,9 @@ async function checkNafdac(
     }
 
     if (strongName || (codeInText && matched.length > 0)) {
+      // An indexed page can supply a matching record. An empty search cannot
+      // establish what the Greenbook contains when the register is offline.
+      if (needsWebRegistration && !greenbookCovers) reached = true;
       const expired = EXPIRED_LICENCE_RE.test(lower);
       if (expired) {
         flags.push({
@@ -824,7 +790,7 @@ async function checkGlobalAndChina(
       if (res.results.length > 0 || res.errors.length === 0) okCalls++;
       else failedCalls++;
 
-      const brandTokens = cleanTokens(input.name);
+      const brandTokens = productNameTokens(input.name);
       const relevant = res.results.filter(
         (hit) =>
           brandTokens.length > 0 &&
@@ -835,26 +801,44 @@ async function checkGlobalAndChina(
         const lower = `${hit.title} ${hit.description}`.toLowerCase();
         // Regulator sites mention "alert" on almost every page; only a recall
         // or counterfeit notice that names this product counts as a recall.
-        const nameTokens = cleanTokens(input.name);
+        const nameTokens = productNameTokens(input.name);
         const isRecalled =
           GLOBAL_RECALL_RE.test(hit.title) &&
           nameTokens.length > 0 &&
           overlapTokens(nameTokens, lower).length >=
             Math.min(2, nameTokens.length);
-        const host = new URL(hit.url).hostname.toLowerCase();
+        const page = new URL(hit.url);
+        const host = page.hostname.toLowerCase();
+        const ukSafetyReport =
+          (host === "www.gov.uk" &&
+            page.pathname.startsWith(
+              "/product-safety-alerts-reports-recalls/",
+            )) ||
+          (host === "assets.publishing.service.gov.uk" &&
+            /product safety report/i.test(hit.title));
+        const noticeWords = new Set(lower.match(/[a-z0-9]+/g));
+        const seriousRisk =
+          ukSafetyReport &&
+          brandTokens.length > 0 &&
+          brandTokens.every((token) => noticeWords.has(token)) &&
+          /\b(?:presents?|presenting|poses?|posing) (?:a |an )?(?:serious|high) (?:[a-z-]+ ){0,3}risk\b/i.test(
+            lower,
+          );
         const registry: RegistrySourceFinding["registry"] = host.includes(
           "nmpa.gov.cn",
         )
           ? "China NMPA"
-          : host.includes("mhra") || host.endsWith("gov.uk")
-            ? "UK MHRA"
-            : "Global Pharmacovigilance";
+          : ukSafetyReport
+            ? "UK Product Safety Report"
+            : host.includes("mhra")
+              ? "UK MHRA"
+              : "Global Pharmacovigilance";
 
         // A search hit on a regulator's site is context, not a registry
         // record, unless it is the MHRA product register itself.
         findings.push({
           registry,
-          status: isRecalled ? "recalled" : "matched",
+          status: isRecalled ? "recalled" : seriousRisk ? "warning" : "matched",
           evidence: host === "products.mhra.gov.uk" ? "name" : "signal",
           title: hit.title.slice(0, 140),
           detail: hit.description.slice(0, 260),
@@ -868,6 +852,13 @@ async function checkGlobalAndChina(
             severity: "danger",
             title: `Global pharmacovigilance alert (${registry})`,
             detail: `${hit.title}: ${hit.description.slice(0, 200)}`,
+          });
+        } else if (seriousRisk) {
+          flags.push({
+            code: "PRODUCT_SAFETY_NOTICE",
+            severity: "danger",
+            title: `UK product safety warning: ${hit.title.slice(0, 120)}`,
+            detail: hit.description.slice(0, 260),
           });
         }
       }
@@ -905,7 +896,7 @@ const HOME_REGISTERS: Record<string, HomeRegister> = {
 
 /** The register that decides the verdict for a country, or null if Zelthia doesn't check it yet. */
 export function homeRegisterFor(country?: string): HomeRegister | null {
-  return HOME_REGISTERS[(country ?? "NG").toUpperCase()] ?? null;
+  return HOME_REGISTERS[(country ?? "").toUpperCase()] ?? null;
 }
 
 /* ---------- Report persistence ---------- */
@@ -994,7 +985,7 @@ export async function verifyHealthProduct(
         .join(" ") || undefined,
     barcode: rawInput.barcode || parsedCodes.barcode,
   };
-  const country = (input.userCountry ?? "NG").toUpperCase();
+  const country = (input.userCountry ?? "").toUpperCase();
   const home = homeRegisterFor(country);
   const cacheKey = buildCacheKey(input);
 
@@ -1093,7 +1084,11 @@ export async function verifyHealthProduct(
   const homeLabel = home?.label ?? "the registers we check";
 
   // Live outage: fall back to the last known record with an explicit warning
-  if (!nafdacReached && cachedRow) {
+  if (
+    !nafdacReached &&
+    cachedRow &&
+    !flags.some((f) => f.severity === "danger")
+  ) {
     const staleDate = new Date(cachedRow.checked_at).toLocaleDateString(
       "en-NG",
       { year: "numeric", month: "short", day: "numeric" },
@@ -1161,7 +1156,9 @@ export async function verifyHealthProduct(
     flags.push({
       code: "HOME_REGISTRY_NOT_COVERED",
       severity: "info",
-      title: `Zelthia doesn't check ${countryLabel(country)}'s own register yet`,
+      title: country
+        ? `Zelthia doesn't check ${countryLabel(country)}'s own register yet`
+        : "Local registration could not be checked without a country",
       detail: `This product appears on ${listings[0].registry}. Your national regulator may list it under a different name or number, so confirm with a local pharmacist.`,
     });
   }
@@ -1216,7 +1213,7 @@ export async function verifyHealthProduct(
       "Review caution notices before stocking";
   } else {
     headline = nafdacReached
-      ? "Unlisted across checked public registries"
+      ? "No registration match in the records checked"
       : `Verification incomplete: ${homeLabel} unreachable`;
   }
 

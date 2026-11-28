@@ -21,8 +21,6 @@ export function LocationProvider() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const s = useLocationStore.getState();
-    if (s.ip) return;
     fetch("/api/geo")
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { geo?: UserGeo } | null) => {
@@ -45,13 +43,13 @@ export function LocationProvider() {
       if (cancelled) return;
       const st = useLocationStore.getState();
       if (state === "denied") {
+        st.setDevice(null);
         st.setPermission("denied");
         return;
       }
       if (state === "granted") {
         // Already allowed: refresh quietly, no prompt is shown.
-        if (!st.device) void requestDeviceLocation();
-        else st.setPermission("granted");
+        void requestDeviceLocation();
         return;
       }
       if (!st.asked) void requestDeviceLocation();

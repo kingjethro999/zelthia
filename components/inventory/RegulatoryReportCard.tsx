@@ -131,7 +131,10 @@ export function RegulatoryReportCard({
                 ui.pill,
               )}
             >
-              {ui.badge}
+              {report.verdict === "unverified" &&
+              report.flags.some((f) => f.code === "VERIFICATION_UNAVAILABLE")
+                ? "Check incomplete"
+                : ui.badge}
             </span>
             {report.nafdacCode && (
               <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">
@@ -164,11 +167,12 @@ export function RegulatoryReportCard({
           <h4 className="mt-2 font-display text-base font-semibold leading-snug text-ink">
             {report.headline}
           </h4>
-          {report.summary && (
-            <p className="mt-1 text-sm leading-relaxed text-ink/85">
-              {report.summary}
-            </p>
-          )}
+          {report.summary &&
+            !report.flags.some((f) => f.detail === report.summary) && (
+              <p className="mt-1 text-sm leading-relaxed text-ink/85">
+                {report.summary}
+              </p>
+            )}
         </div>
 
         {onRefresh && (

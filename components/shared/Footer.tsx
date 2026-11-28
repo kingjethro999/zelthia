@@ -1,5 +1,6 @@
 "use client";
 
+import { EmergencyContact } from "@/components/shared/EmergencyContact";
 import Link from "next/link";
 import { Phone } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
@@ -68,12 +69,7 @@ export function Footer() {
           <p className="flex items-center gap-2">
             <Phone className="h-4 w-4 text-alert" aria-hidden />
             Zelthia doesn&apos;t replace a doctor. In an emergency, call{" "}
-            <a
-              href="tel:112"
-              className="font-semibold text-ink underline-offset-4 hover:underline"
-            >
-              112
-            </a>
+            <EmergencyContact />
           </p>
         </div>
       </div>

@@ -21,6 +21,8 @@ import type {
   BiologicalSex,
   BloodGroup,
 } from "@/lib/ai/types";
+import { useCountries } from "@/lib/store/countries";
+import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/utils";
 
 type Patch = (patch: Partial<BiometricProfile>) => void;
@@ -82,6 +84,7 @@ export function AboutFields({
   profile: BiometricProfile;
   patch: Patch;
 }) {
+  const countries = useCountries();
   return (
     <div className="space-y-6">
       <Stepper
@@ -95,14 +98,25 @@ export function AboutFields({
         hint="Doses and warning signs change with age."
         className="max-w-xs"
       />
+      <Select
+        label="Country you usually live in"
+        searchable
+        value={profile.country ?? ""}
+        onChange={(country) => patch({ country })}
+        placeholder="Choose a country"
+        options={[
+          { value: "", label: "Unspecified" },
+          ...countries.map((c) => ({ value: c.code, label: c.name })),
+        ]}
+      />
       <TextField
-        label="Your location (be as precise as possible)"
+        label="Town, city or neighbourhood"
         icon={MapPin}
         autoComplete="address-level2"
         value={profile.location ?? ""}
         onChange={(e) => patch({ location: e.target.value })}
-        placeholder="e.g. 14 Admiralty Way, Lekki Phase 1, Lagos or Wuse 2, Abuja"
-        hint="Be as precise as possible (street, estate, neighbourhood, LGA and city). This helps Zelthia return accurate nearby pharmacies, clinics and scan centres for your enquiries."
+        placeholder="Your town, city or neighbourhood"
+        hint="Zelthia can use this area to find care. You can ask it to search somewhere else."
         className="max-w-md"
       />
       <ChoiceGroup<BiologicalSex>

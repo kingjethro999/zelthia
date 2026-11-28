@@ -113,17 +113,17 @@ const SCENARIOS = [
   },
   {
     profile: "Profile: 54 years old, takes lisinopril",
-    ask: "The doctor wrote 2D ECHO on my card. Where can I do it near Wuse?",
+    ask: "The doctor wrote 2D ECHO on my card. Where can I do it near me?",
     icon: ScanText,
     tone: "brand" as const,
     head: "That is an echocardiogram, a scan of the heart.",
-    body: "Three facilities near Wuse list it. The closest is open until 6pm and is behind the First Bank on Aminu Kano Crescent.",
+    body: "The nearest listed scan centre is open until 6pm. Call ahead to ask about appointments.",
     steps: [
       {
         icon: CircleCheck,
         text: "Read the referral card and explained each line",
       },
-      { icon: CircleCheck, text: "Checked Zelthia listings in Abuja" },
+      { icon: CircleCheck, text: "Checked Zelthia listings nearby" },
       {
         icon: MapPinned,
         text: "Landmark directions ready, with a call button",
@@ -279,7 +279,7 @@ interface Row {
   pack: string;
   qty: number;
   low: number;
-  price: string;
+
   expires?: string;
 }
 
@@ -289,14 +289,13 @@ const START: Row[] = [
     pack: "Pack of 20",
     qty: 120,
     low: 30,
-    price: "₦800",
   },
   {
     name: "Amoxicillin 500mg",
     pack: "Pack of 21",
     qty: 36,
     low: 25,
-    price: "₦1,500",
+
     expires: "in 48 days",
   },
   {
@@ -304,7 +303,6 @@ const START: Row[] = [
     pack: "Pack of 24",
     qty: 64,
     low: 20,
-    price: "₦2,200",
   },
 ];
 
@@ -361,7 +359,7 @@ export function FacilityDemo({ solid = false }: { solid?: boolean }) {
           <p className="truncate font-display text-lg font-semibold text-ink">
             Greenfield Pharmacy
           </p>
-          <p className="text-sm text-muted">Pharmacy, Wuse 2</p>
+          <p className="text-sm text-muted">Community pharmacy</p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
@@ -379,7 +377,7 @@ export function FacilityDemo({ solid = false }: { solid?: boolean }) {
                   {r.name}
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                  {r.pack} &middot; {r.price}
+                  {r.pack}
                   {r.expires && (
                     <span className="inline-flex items-center gap-1 text-caution">
                       <CalendarClock className="h-3 w-3" aria-hidden />

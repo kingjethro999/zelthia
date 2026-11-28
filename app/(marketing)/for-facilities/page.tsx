@@ -14,13 +14,13 @@ import { FacilityDemo } from "@/components/marketing/Motion";
 
 const title = "Inventory for pharmacies and clinics";
 const description =
-  "Free inventory management for Nigerian pharmacies, clinics, hospitals, scan centres and health stores. Track stock, expiry dates and low stock, list services, and get found by patients searching for what you have.";
+  "Free inventory management for pharmacies, clinics, hospitals, scan centres and health stores. Track stock, expiry dates and low stock, list services, and get found by patients searching for what you have.";
 
 export const metadata: Metadata = {
   title,
   description,
   keywords: [
-    "pharmacy inventory software Nigeria",
+    "pharmacy inventory software",
     "pharmacy stock management",
     "clinic inventory system",
     "hospital inventory management",

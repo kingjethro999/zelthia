@@ -157,6 +157,7 @@ function ProductDialogInner({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query: p.name,
+          country,
           code: p.nafdacNumber || undefined,
           barcode: p.barcode || undefined,
           category: p.category,

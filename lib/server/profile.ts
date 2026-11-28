@@ -5,6 +5,7 @@ import type {
   BloodGroup,
 } from "@/lib/ai/types";
 import { aadProfile, decryptText, encryptText } from "./crypto";
+import { cleanCountry, identifyArea } from "./geo";
 import { query } from "./db";
 
 const SEXES: BiologicalSex[] = [
@@ -65,6 +66,12 @@ export function sanitizeProfile(input: unknown): BiometricProfile {
     chronicConditions: list(p.chronicConditions),
     currentMedications: list(p.currentMedications),
     notes: typeof p.notes === "string" ? p.notes.slice(0, 1000) : "",
+    country:
+      cleanCountry(p.country) ??
+      (typeof p.location === "string"
+        ? identifyArea(p.location.slice(0, 160)).country
+        : null) ??
+      "",
     location:
       typeof p.location === "string" ? p.location.trim().slice(0, 160) : "",
   };

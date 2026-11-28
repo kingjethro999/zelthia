@@ -1,5 +1,6 @@
 "use client";
 
+import { EmergencyContact } from "@/components/shared/EmergencyContact";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,7 +10,6 @@ import {
   Lock,
   MessageCircleDashed,
   PanelLeftOpen,
-  Phone,
   Pill,
   ScanText,
   ShieldCheck,
@@ -152,13 +152,9 @@ export function ChatApp() {
         <span>
           Zelthia can make mistakes and doesn&apos;t replace a doctor.
         </span>
-        <a
-          href="tel:112"
-          className="inline-flex items-center gap-1 font-semibold text-ink hover:underline"
-        >
-          <Phone className="h-3 w-3 text-alert" aria-hidden />
-          Emergency 112
-        </a>
+        <span>
+          In an emergency, call <EmergencyContact />.
+        </span>
       </p>
     </>
   );

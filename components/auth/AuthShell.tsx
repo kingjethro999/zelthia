@@ -1,5 +1,6 @@
 "use client";
 
+import { EmergencyContact } from "@/components/shared/EmergencyContact";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, CircleCheck, LoaderCircle, ScanText } from "lucide-react";
@@ -29,7 +30,7 @@ function ReadingDemo() {
         </p>
         <p className="mt-2 flex items-center gap-2 text-white/90">
           <CircleCheck className="h-4 w-4 text-[#7fe0b6]" aria-hidden />
-          Checked Zelthia listings in Abuja
+          Checked nearby Zelthia listings
         </p>
         <p className="mt-2 flex items-center gap-2 text-white">
           <LoaderCircle
@@ -109,9 +110,13 @@ export function AuthShell({
           )}
         </div>
         <p className="text-sm text-white/55">
-          {role === "provider"
-            ? "Free to list. Your stock only shows what you add."
-            : "Guidance, not a diagnosis. In an emergency, call 112."}
+          {role === "provider" ? (
+            "Free to list. Your stock only shows what you add."
+          ) : (
+            <>
+              In an emergency, call <EmergencyContact />.
+            </>
+          )}
         </p>
       </aside>
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { Country, State } from "country-state-city";
+import { City, Country, State } from "country-state-city";
 import { headers } from "next/headers";
 import { clientIp, ipFromHeaders } from "./rate-limit";
 import { fetchService } from "./http";
@@ -9,7 +9,7 @@ import { fetchService } from "./http";
  * 1. Hosting platform geo headers (Vercel, Cloudflare), which cost nothing and
  *    never leave our infrastructure.
  * 2. A lookup of the public IP address (ipwho.is) when no header is present.
- * 3. DEFAULT_COUNTRY (Nigeria if unset) for local development, where the IP is
+ * 3. An optional DEFAULT_COUNTRY directory setting for local development, where the IP is
  *    a loopback address and cannot be placed.
  *
  * This is approximate (city level at best). A precise position only comes
@@ -46,8 +46,89 @@ export function cleanCountry(raw: unknown): string | null {
   return isCountryCode(code) ? code : null;
 }
 
+const normalPlace = (value: string) =>
+  value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
+const countries = Country.getAllCountries();
+const countryNames = new Map(
+  countries.map((c) => [normalPlace(c.name), c.isoCode]),
+);
+for (const [name, code] of Object.entries({
+  uk: "GB",
+  "united kingdom": "GB",
+  england: "GB",
+  scotland: "GB",
+  wales: "GB",
+  "northern ireland": "GB",
+  usa: "US",
+}))
+  countryNames.set(name, code);
+let cityCountries: Map<string, string | null> | undefined;
+
+/** Resolve public place names locally, including profiles saved before there was
+ * a country field. Shared town names need a qualifier or an explicit country. */
+export function identifyArea(value?: string | null) {
+  const parts = (value ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  let country: string | null = null;
+  let area: string | null = null;
+  for (const part of parts.slice().reverse()) {
+    country ??=
+      countryNames.get(normalPlace(part)) ??
+      (/^[A-Z]{2}$/.test(part) ? cleanCountry(part) : null);
+    if (country) break;
+  }
+  for (const part of parts) {
+    const key = normalPlace(part);
+    if (countryNames.has(key) || cleanCountry(part)) continue;
+    if (!cityCountries) {
+      cityCountries = new Map();
+      for (const city of City.getAllCities()) {
+        const name = normalPlace(city.name);
+        const previous = cityCountries.get(name);
+        cityCountries.set(
+          name,
+          previous === undefined || previous === city.countryCode
+            ? city.countryCode
+            : null,
+        );
+      }
+    }
+    // A district described by compass direction may be part of a named metro
+    // area, e.g. South London within the gazetteer's Greater London.
+    const centre = key.replace(/^(north|south|east|west|central)\s+/, "");
+    if (centre !== key && !cityCountries.has(key)) {
+      const metroCountry = cityCountries.get("greater " + centre);
+      if (metroCountry && (!country || country === metroCountry))
+        return { area: part, country: metroCountry };
+    }
+    if (cityCountries.has(key)) {
+      area = part;
+      country ??= cityCountries.get(key) ?? null;
+      break;
+    }
+  }
+  return { area, country };
+}
+
+/** A wider city may be offered only when it is a known city in the search country. */
+export function widerCity(area: string, country: string) {
+  const name = area
+    .replace(/^(?:north|south|east|west|central|greater)\s+/i, "")
+    .trim();
+  if (!name || name === area) return null;
+  return City.getAllCities().some(
+    (city) =>
+      city.countryCode === country &&
+      normalPlace(city.name) === normalPlace(name),
+  )
+    ? name
+    : null;
+}
+
 export function defaultCountry(): string {
-  return cleanCountry(process.env.DEFAULT_COUNTRY) ?? "NG";
+  return cleanCountry(process.env.DEFAULT_COUNTRY) ?? "";
 }
 
 const decode = (v: string | null) => {
