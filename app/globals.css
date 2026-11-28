@@ -72,6 +72,31 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+@media (display-mode: standalone) {
+  :root {
+    --app-safe-top: env(safe-area-inset-top, 0px);
+  }
+
+  body {
+    padding-top: var(--app-safe-top);
+  }
+
+  /* Full-height screens must still end at the bottom of the viewport. */
+  .h-dvh {
+    height: calc(100dvh - var(--app-safe-top));
+  }
+
+  .min-h-dvh {
+    min-height: calc(100dvh - var(--app-safe-top));
+  }
+
+  /* Drawers and the public site's sticky header can escape the body padding. */
+  .fixed.inset-0,
+  .material-bar.sticky {
+    top: var(--app-safe-top);
+  }
+}
+
 /* Tracking and leading follow size. Headings sit in the base layer so
    utilities on a given heading still win; large display headings opt into
    tighter tracking with .display / .title below. */

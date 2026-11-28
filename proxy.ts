@@ -19,6 +19,13 @@ export function proxy(request: NextRequest) {
 
   // Signed-in users hitting "/" land inside their role workspace unless previewing "/?landing=1".
   if (pathname === "/") {
+    // Existing installs may keep the previous manifest's launch URL.
+    if (
+      searchParams.get("source") === "pwa" &&
+      searchParams.get("landing") !== "1"
+    ) {
+      return NextResponse.redirect(new URL("/signin?source=pwa", request.url));
+    }
     if (hasSession && searchParams.get("landing") !== "1") {
       return NextResponse.redirect(new URL("/api/auth/entry", request.url));
     }
@@ -29,6 +36,8 @@ export function proxy(request: NextRequest) {
   if (pathname === "/signin" || pathname === "/signup") {
     if (hasSession && searchParams.get("switch") !== "1") {
       const entry = new URL("/api/auth/entry", request.url);
+      if (searchParams.get("source") === "pwa")
+        entry.searchParams.set("source", "pwa");
       const next = searchParams.get("next");
       if (next) entry.searchParams.set("next", next);
       return NextResponse.redirect(entry);

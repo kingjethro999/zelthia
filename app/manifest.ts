@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Zelthia",
     description:
       "Health guidance that accounts for your allergies and medicines, plus live stock at pharmacies, clinics and hospitals near you.",
-    start_url: "/?source=pwa",
+    start_url: "/signin?source=pwa",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

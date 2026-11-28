@@ -99,7 +99,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col bg-paper text-ink selection:bg-brand selection:text-white">
         <a
           href="#main"
-          className="sr-only z-50 rounded-lg bg-surface px-4 py-2 text-sm font-semibold text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          className="sr-only z-50 rounded-lg bg-surface px-4 py-2 text-sm font-semibold text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-[calc(var(--app-safe-top,0px)+1rem)]"
         >
           Skip to content
         </a>

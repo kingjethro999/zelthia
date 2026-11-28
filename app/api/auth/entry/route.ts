@@ -10,7 +10,8 @@ export async function GET(req: Request) {
   const user = await getSessionUser();
 
   if (!user) {
-    const res = NextResponse.redirect(new URL("/", req.url), {
+    const fallback = url.searchParams.get("source") === "pwa" ? "/signin" : "/";
+    const res = NextResponse.redirect(new URL(fallback, req.url), {
       status: 307,
       headers: { "Cache-Control": "private, no-store" },
     });

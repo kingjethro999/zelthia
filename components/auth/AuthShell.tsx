@@ -121,7 +121,7 @@ export function AuthShell({
       </aside>
 
       <main id="main" className="flex min-h-0 flex-col overflow-y-auto">
-        <div className="flex items-center justify-between px-4 pt-3 sm:px-8 sm:pt-6">
+        <div className="flex shrink-0 items-center justify-between px-4 pt-3 sm:px-8 sm:pt-6">
           <Link
             href="/?landing=1"
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted hover:bg-mist hover:text-ink"
@@ -146,8 +146,8 @@ export function AuthShell({
             </span>
           </Link>
         </div>
-        <div className="flex flex-1 items-center justify-center px-4 py-3 sm:px-8 sm:py-6">
-          <div className="w-full max-w-sm">
+        <div className="flex flex-1 flex-col px-4 py-3 sm:px-8 sm:py-6">
+          <div className="m-auto w-full max-w-sm">
             <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
               {title}
             </h1>

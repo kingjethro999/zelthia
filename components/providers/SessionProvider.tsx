@@ -6,6 +6,18 @@ import { useSession } from "@/lib/store/session";
 /** Restores the cached session, then confirms it with the server. */
 export function SessionProvider() {
   useEffect(() => {
+    // Older home-screen bookmarks can launch the bare root without a manifest URL.
+    if (
+      window.location.pathname === "/" &&
+      !window.location.search &&
+      !window.location.hash &&
+      (window.matchMedia("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone)
+    ) {
+      window.location.replace("/signin?source=pwa");
+      return;
+    }
+
     Promise.resolve(useSession.persist.rehydrate()).finally(() => {
       void useSession.getState().hydrate();
     });
